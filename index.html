@@ -1014,6 +1014,20 @@
     ctx.textAlign = 'left';
   }
 
+  // One-time "try hard mode" nudge: shown on the win banner once the player has cleared
+  // several levels still using the aids. Persisted so replays never re-prompt; if
+  // localStorage is unavailable, an in-memory flag still limits it to once per session.
+  const HARD_PROMPT_KEY = 'dynamiteChair.hardModeSuggested';
+  let hardPromptShownThisSession = false;
+  function hardPromptSeen() {
+    if (hardPromptShownThisSession) return true;
+    try { return localStorage.getItem(HARD_PROMPT_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markHardPromptSeen() {
+    hardPromptShownThisSession = true;
+    try { localStorage.setItem(HARD_PROMPT_KEY, '1'); } catch (e) { /* ignore */ }
+  }
+
   function statMark(ok) {
     return ok ? '<span class="pass">✓</span>' : '<span class="fail">✗</span>';
   }
@@ -1051,9 +1065,18 @@
         ? '<h2 class="big win">🏆 HARD-MODE LANDING 🏆</h2>' +
           '<p style="color:#ffd479;font-size:16px;margin:-4px 0 8px;">No instruments, no auto-fire — pure stick skill.</p>'
         : '<h2 class="big win">🎉 GENTLE LANDING 🎉</h2>';
+      let hardTip = '';
+      if (!hard && state.level >= 4 && !hardPromptSeen()) {
+        markHardPromptSeen();
+        hardTip =
+          '<p style="color:#ffd479;font-size:15px;margin-top:12px;">Four levels down — ready for <b>hard mode</b>?</p>' +
+          '<p style="font-size:13px;color:#b8b8cc;">Press <span class="key">V</span> to turn off the trajectory projections ' +
+          'and <span class="key">F</span> to turn off auto-fire.</p>';
+      }
       banner.innerHTML =
         heading +
         statsTable() +
+        hardTip +
         '<p class="delayed" style="margin-top:12px;"><span class="key">Press SPACE for LEVEL ' + (state.level + 1) + ' →</span></p>';
     } else {
       banner.innerHTML =
